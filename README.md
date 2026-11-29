@@ -26,7 +26,7 @@ Total practice score **715,552** (10/10 answered, deterministic across runs).
 
 
 - **Geometry first.** The six face turns are derived from the 3D geometry of the cube (rotating a layer of facelets 90° about the face normal), and the cubie model (corner/edge permutation + orientation) is built on top of that. The derivation is verified against the kit's subject definition for all 18 moves.
-- **Two-phase search (Kociemba's idea, my own implementation).** Phase 1 drives the cube into the subgroup G1 (correct orientations, UD-slice edges in the slice) using the coordinates twist (3⁷), flip (2¹¹) and slice position (C(12,4)). Phase 2 solves inside G1 with the ten moves U, U2, U′, D, D2, D′, R2, L2, F2, B2, using corner permutation (8!), the permutation of the eight non-slice edges (8!) and the slice-edge permutation (4!). Both phases run IDA* guided by pruning tables computed at startup by breadth-first search from the solved state.
+- **Two-phase search (Kociemba's idea, my own implementation).** Phase 1 drives the cube into the subgroup G1 (correct orientations, UD-slice edges in the slice) using the coordinates twist (3⁷), flip (2¹¹) and slice position (C(12,4)). Phase 2 solves inside G1 with the ten moves U, U2, U′, D, D2, D′, R2, L2, F2, B2, using corner permutation (8!), the permutation of the eight non-slice edges (8!) and the slice-edge permutation (4!). Both phases run IDA* guided by pruning tables computed at startup by breadth-first search from the solved state. Phase 1 uses three tables — (twist, slice), (flip, slice) and (twist, flip) — and takes the max of the three, which prunes its tree far harder than any two; phase 1 is swept to depth 14 with a 5M-node enumeration cap per depth level.
 - **48 views of every cube.** The cube is tried in all 24 whole-cube orientations, and in all 24 orientations of its inverse (NISS), with the shortest solution winning. Orientations are searched round-robin by phase-1 depth so the node budget spreads evenly instead of being spent on one orientation's deep enumeration.
 - **Deterministic by construction.** The search budget is a fixed node count, never the wall clock; there is no randomness and no clock reading, so two runs on the same input write byte-identical output. Final move strings are simplified (same-face neighbours merged or cancelled) and every solution is verified by replay before it is written.
 
@@ -41,7 +41,7 @@ MAKEFUN_OUTPUT_DIR=out MAKEFUN_REFERENCE_DIR=path/to/kit/practice/reference \
   MAKEFUN_SCORES_DIR=scores node path/to/kit/program/scorer/score.ts
 ```
 
-No dependencies, no build step, no network. Startup builds the pruning tables (~0.7 s); the full practice set solves in about 24 s on one CPU, inside the 60 s budget.
+No dependencies, no build step, no network. Startup builds the pruning tables (~1.7 s); the full practice set solves in about 40 s on one CPU, inside the 60 s budget.
 
 ## Layout
 

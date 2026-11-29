@@ -14,8 +14,11 @@
 //     non-slice edges (8!) and permutation of the four slice edges (4!).
 //   * Both phases run IDA* (iterative-deepening depth-first search) guided by
 //     pruning tables computed at startup by breadth-first search from the solved
-//     state: (twist, slice), (flip, slice) for phase 1; (corner perm, slice perm),
-//     (edge perm, slice perm) for phase 2.
+//     state: (twist, slice), (flip, slice) and (twist, flip) for phase 1;
+//     (corner perm, slice perm), (edge perm, slice perm) for phase 2. The
+//     (twist, flip) table is the third pair of phase-1 coordinates: it is the
+//     exact distance to fix corner twist and edge flip together, so taking the
+//     max of the three tables prunes the phase-1 tree far harder than any two.
 //   * The cube is tried in all 24 whole-cube orientations (each a relabelling of the
 //     faces obtained from a 3D rotation matrix); the shortest solution over all
 //     orientations wins. A fixed node budget (never the wall clock) keeps the run
@@ -526,7 +529,8 @@ export function buildTables() {
   const flipSlicePrun = bfsProduct(2048, 495, 18, mt.flipMove, mt.sliceMove);
   const cornerSlicePrun = bfsProduct(40320, 24, 10, mt.cornerPermMove, mt.slicePermMove);
   const edgeSlicePrun = bfsProduct(40320, 24, 10, mt.edgePermMove, mt.slicePermMove);
-  return { ...mt, twistSlicePrun, flipSlicePrun, cornerSlicePrun, edgeSlicePrun };
+  const twistFlipPrun = bfsProduct(2187, 2048, 18, mt.twistMove, mt.flipMove);
+  return { ...mt, twistSlicePrun, flipSlicePrun, cornerSlicePrun, edgeSlicePrun, twistFlipPrun };
 }
 
 // ---------------------------------------------------------------------------
@@ -597,9 +601,9 @@ const P2_BUDGET = { tag: 'phase2-budget' };
 
 // Tunables (node budgets). Measure and tune against the practice set.
 const NODE_BUDGET_PER_CUBE = 50000000; // total search nodes allowed per cube
-const MAX_PHASE1_DEPTH = 12;           // deepest phase-1 sweep
+const MAX_PHASE1_DEPTH = 14;           // deepest phase-1 sweep
 const PHASE1_SOLUTIONS_CAP = 1000;     // phase-1 solutions collected per depth
-const PHASE1_ENUM_NODE_CAP = 1000000;  // enumeration nodes allowed per depth
+const PHASE1_ENUM_NODE_CAP = 5000000;  // enumeration nodes allowed per depth
 const PHASE2_NODE_CAP = 30000;         // nodes allowed per phase-2 call
 
 export class Solver {
@@ -614,6 +618,7 @@ export class Solver {
     this.flipSlicePrun = tables.flipSlicePrun;
     this.cornerSlicePrun = tables.cornerSlicePrun;
     this.edgeSlicePrun = tables.edgeSlicePrun;
+    this.twistFlipPrun = tables.twistFlipPrun;
     this.budget = nodeBudget;
     this.nodes = 0;
     this.stats = { cubes: 0, nodesUsed: 0, orientationsTried: 0, bestLens: [] };
@@ -634,7 +639,7 @@ export class Solver {
       if (t === 0 && f === 0 && s === 0) this.onP1(depth);
       return;
     }
-    const h = Math.max(this.twistSlicePrun[t * 495 + s], this.flipSlicePrun[f * 495 + s]);
+    const h = Math.max(this.twistSlicePrun[t * 495 + s], this.flipSlicePrun[f * 495 + s], this.twistFlipPrun[t * 2048 + f]);
     if (depth + h > limit) return;
     const tm = this.twistMove;
     const fm = this.flipMove;
@@ -753,7 +758,7 @@ export class Solver {
         const t = twistOf(rc.co);
         const f = flipOf(rc.eo);
         const s = sliceOf(rc.ep);
-        const h1 = Math.max(this.twistSlicePrun[t * 495 + s], this.flipSlicePrun[f * 495 + s]);
+        const h1 = Math.max(this.twistSlicePrun[t * 495 + s], this.flipSlicePrun[f * 495 + s], this.twistFlipPrun[t * 2048 + f]);
         orientations.push({ r, rc, h1, inv: inv === 1 });
       }
     }
