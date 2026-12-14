@@ -1,0 +1,1 @@
+{"name":"rubiks-cube-solver","private":true,"scripts":{"test":"node --test"},"type":"module"}

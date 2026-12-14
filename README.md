@@ -43,7 +43,17 @@ MAKEFUN_OUTPUT_DIR=out MAKEFUN_REFERENCE_DIR=path/to/kit/practice/reference \
 
 No dependencies, no build step, no network. Startup builds the pruning tables (~1.7 s); the full practice set solves in about 40 s on one CPU, inside the 60 s budget.
 
+## Tests
+
+```sh
+npm test
+```
+
+Deterministic unit tests (`tests/solver.test.mjs`, Node's built-in test runner, no dependencies): facelet round-trip and malformed-input rejection, move order and scramble/inverse identity, move simplification, permutation rank/unrank boundaries, and an end-to-end solve of a fixed scramble that must be byte-identical across runs and verify by replay.
+
 ## Layout
 
 - `main.ts` — the whole solver (geometry, cubie model, coordinates, pruning tables, two-phase search, driver).
+- `tests/solver.test.mjs` — deterministic tests for the solver core.
+- `docs/notation.md` — cube notation guide.
 - `LICENSE` — MIT.
